@@ -17,7 +17,8 @@ function run(command: string, args: string[]) {
 	execFileSync(command, args, { stdio: 'inherit', shell: process.platform === 'win32' });
 }
 
-const quote = (s: string) => `"${s}"`;
+// Only Windows runs through a shell (for .cmd shims), so only there do arguments need quoting.
+const quote = (s: string) => process.platform === 'win32' ? `"${s}"` : s;
 
 async function main() {
 	try {
