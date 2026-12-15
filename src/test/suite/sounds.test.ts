@@ -123,14 +123,38 @@ suite('Typewriter sounds', function () {
 		assert.ok(fs.existsSync(events[0].file), `missing audio file: ${events[0].file}`);
 	});
 
+	test('switching editors and moving the cursor are silent', async () => {
+		await typeText('abc');
+		await waitFor(() => events.length >= 3, 5000, 'keystroke sounds');
+		await Promise.allSettled(events.map(e => e.completed));
+		events.length = 0;
+
+		const other = await vscode.workspace.openTextDocument({ content: 'other file\nwith lines', language: 'plaintext' });
+		await vscode.window.showTextDocument(other);
+		await vscode.commands.executeCommand('cursorDown');
+		await vscode.commands.executeCommand('cursorEnd');
+		await delay(500);
+		assert.strictEqual(events.length, 0, `expected silence but got ${events.map(e => e.kind)}`);
+
+		await typeText('x');
+		await waitFor(() => events.length >= 1, 5000, 'keystroke sound after switching');
+		assert.strictEqual(events[0].kind, 'keystroke');
+	});
+
 	test('typing is audible on the default playback device (Windows)', async function () {
 		if (process.platform !== 'win32') {
 			return this.skip();
 		}
 
 		const baseline = startPeakMeter(1);
-		await baseline.ready;
-		const quiet = await baseline.peak;
+		let quiet: number;
+		try {
+			await baseline.ready;
+			quiet = await baseline.peak;
+		} catch (err) {
+			console.log(`Skipping audible check: no usable playback device (${err})`);
+			return this.skip();
+		}
 		if (quiet > PEAK_THRESHOLD) {
 			console.log(`Skipping audible check: output device was not quiet (peak ${quiet})`);
 			return this.skip();
