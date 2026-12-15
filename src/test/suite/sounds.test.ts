@@ -9,10 +9,10 @@ const PEAK_THRESHOLD = 0.005;
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-// CI Linux images usually have no PulseAudio (paplay), so a failed player process isn't a test failure there.
+// CI runners (notably Linux and macOS) have no audio device, so a failed player process isn't a test failure there.
 async function played(events: PlayEvent[]) {
 	const results = await Promise.allSettled(events.map(e => e.completed));
-	if (process.platform === 'linux') { return; }
+	if (process.platform !== 'win32' && process.env.CI) { return; }
 	for (const r of results) {
 		if (r.status === 'rejected') { throw r.reason; }
 	}
