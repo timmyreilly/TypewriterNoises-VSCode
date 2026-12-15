@@ -1,0 +1,27 @@
+name: tmp-bump-test-electron
+on:
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    if: github.head_ref == 'test-suite'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.head_ref }}
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+    - name: Upgrade @vscode/test-electron and refresh the lockfile
+      run: |
+        if grep -q '"@vscode/test-electron": "^3' package.json; then echo "already upgraded"; exit 0; fi
+        npm install -D @vscode/test-electron@^3.1.0
+        git config user.name "Tim Reilly"
+        git config user.email "timmyreilly@users.noreply.github.com"
+        git add package.json package-lock.json
+        git commit -m "Upgrade @vscode/test-electron to 3.x (extraction of current VS Code zips fails on 2.3.2)" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>" -m "Copilot-Session: ff4c7d02-5caf-431e-9623-2f2e2107aaf6"
+        git push
