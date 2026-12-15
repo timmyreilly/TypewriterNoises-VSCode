@@ -15,7 +15,7 @@ const stopAudio = `Start-Sleep 1; Start-Sleep -s $player.NaturalDuration.TimeSpa
 const linuxPlayCommand = (path: any, volume: number) => `paplay --volume ${volume} ${path}`;
 
 const windowPlayCommand = (path: any, volume: number) =>
-    `powershell -c ${addPresentationCore} ${createMediaPlayer} ${loadAudioFile(
+    `powershell -NoProfile -c ${addPresentationCore} ${createMediaPlayer} ${loadAudioFile(
         path,
     )} $player.Volume = ${volume}; ${playAudio} ${stopAudio}`;
 

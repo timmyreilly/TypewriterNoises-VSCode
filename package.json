@@ -43,9 +43,11 @@
     "package": "webpack --mode production --devtool hidden-source-map",
     "compile-tests": "tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
-    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "pretest": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && npm run compile-tests && npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
-    "test": "node ./out/test/runTest.js"
+    "test": "node ./out/test/runTest.js",
+    "test:installed": "node ./out/test/runTest.js --installed",
+    "pretest:installed": "npm run pretest"
   },
   "devDependencies": {
     "@types/glob": "^8.1.0",

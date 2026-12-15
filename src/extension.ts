@@ -32,23 +32,46 @@ export function activate(context: vscode.ExtensionContext) {
 
     context.subscriptions.push(controller);
     context.subscriptions.push(disposable);
+
+    const api: TypewriterSoundsApi = { onDidPlay: audioPlayer.onDidPlay };
+    return api;
+}
+
+export interface PlayEvent {
+    kind: 'keystroke' | 'return';
+    file: string;
+    // Settles when the OS audio player process finishes; rejects if it fails.
+    completed: Promise<void>;
 }
 
 export class AudioPlay {
     private _playExePath: string = path.join(__dirname, '..', 'src', 'audio', 'play.exe');
     private _keypressPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-key-1.wav');
     private _carriageReturnPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-return-1.wav');
+    private _emitter = new vscode.EventEmitter<PlayEvent>();
+
+    public readonly onDidPlay = this._emitter.event;
 
     constructor() {
     }
 
     public playKeystroke() {
-        ourSound.play(this._keypressPath);
+        this._play('keystroke', this._keypressPath);
     }
 
     public playCarriageReturn() {
-        ourSound.play(this._carriageReturnPath);
+        this._play('return', this._carriageReturnPath);
     }
+
+    private _play(kind: PlayEvent['kind'], file: string) {
+        const completed: Promise<void> = ourSound.play(file);
+        completed.catch(err => console.error(`typewriter-sounds: failed to play ${file}`, err));
+        this._emitter.fire({ kind, file, completed });
+    }
+}
+
+export interface TypewriterSoundsApi {
+    onDidPlay: vscode.Event<PlayEvent>;
 }
 
 // This method is called when your extension is deactivated
