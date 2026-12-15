@@ -2,7 +2,7 @@
   "name": "typewriter-sounds",
   "displayName": "typewriter-sounds",
   "description": "This extension makes keystroke and carriage return noises",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "timreilly",
   "engines": {
     "vscode": "^1.78.0"
@@ -25,7 +25,7 @@
     "Other"
   ],
   "activationEvents": [
-    "*"
+    "onStartupFinished"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -43,9 +43,12 @@
     "package": "webpack --mode production --devtool hidden-source-map",
     "compile-tests": "tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
-    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "pretest": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && npm run compile-tests && npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
-    "test": "node ./out/test/runTest.js"
+    "test": "node ./out/test/runTest.js",
+    "test:installed": "node ./out/test/runTest.js --installed",
+    "pretest:installed": "npm run pretest",
+    "deploy": "npx --yes @vscode/vsce publish"
   },
   "devDependencies": {
     "@types/glob": "^8.1.0",
@@ -54,7 +57,7 @@
     "@types/vscode": "^1.78.0",
     "@typescript-eslint/eslint-plugin": "^5.59.1",
     "@typescript-eslint/parser": "^5.59.1",
-    "@vscode/test-electron": "^2.3.0",
+    "@vscode/test-electron": "^3.1.0",
     "eslint": "^8.39.0",
     "glob": "^8.1.0",
     "mocha": "^10.2.0",
@@ -62,10 +65,5 @@
     "typescript": "^5.0.4",
     "webpack": "^5.81.0",
     "webpack-cli": "^5.0.2"
-  },
-  "dependencies": {
-    "play": "^0.5.0",
-    "play-sound": "^1.1.5",
-    "sound-play": "^1.1.0"
   }
 }

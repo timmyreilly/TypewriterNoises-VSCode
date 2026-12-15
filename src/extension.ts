@@ -2,15 +2,10 @@
 // Import the module and reference it with the alias vscode in your code below
 import path = require('path');
 import * as vscode from 'vscode';
-import cp = require('child_process');
 import EditorObserver from './editor';
+import * as ourSound from './sound';
 
-const sound = require("sound-play")
-const ourSound = require("./sound");
-var player = require('play-sound')({});
-var pplay = require('play').Play;
-
-let audioPlayer: AudioPlay, controller: any;
+let audioPlayer: AudioPlay, controller: EditorObserver;
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
@@ -32,23 +27,50 @@ export function activate(context: vscode.ExtensionContext) {
 
     context.subscriptions.push(controller);
     context.subscriptions.push(disposable);
+    context.subscriptions.push({ dispose: () => ourSound.dispose() });
+    audioPlayer.preload();
+
+    const api: TypewriterSoundsApi = { onDidPlay: audioPlayer.onDidPlay };
+    return api;
+}
+
+export interface PlayEvent {
+    kind: 'keystroke' | 'return';
+    file: string;
+    // Settles when the OS audio player has played the sound (on Windows: started it); rejects if it fails.
+    completed: Promise<void>;
 }
 
 export class AudioPlay {
-    private _playExePath: string = path.join(__dirname, '..', 'src', 'audio', 'play.exe');
     private _keypressPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-key-1.wav');
     private _carriageReturnPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-return-1.wav');
+    private _emitter = new vscode.EventEmitter<PlayEvent>();
 
-    constructor() {
+    public readonly onDidPlay = this._emitter.event;
+
+    // Warms up the audio host so the first keystroke isn't slower than the rest.
+    public preload() {
+        ourSound.preload([this._keypressPath, this._carriageReturnPath])
+            .catch(err => console.error('typewriter-sounds: failed to preload sounds', err));
     }
 
     public playKeystroke() {
-        ourSound.play(this._keypressPath);
+        this._play('keystroke', this._keypressPath);
     }
 
     public playCarriageReturn() {
-        ourSound.play(this._carriageReturnPath);
+        this._play('return', this._carriageReturnPath);
     }
+
+    private _play(kind: PlayEvent['kind'], file: string) {
+        const completed: Promise<void> = ourSound.play(file);
+        completed.catch(err => console.error(`typewriter-sounds: failed to play ${file}`, err));
+        this._emitter.fire({ kind, file, completed });
+    }
+}
+
+export interface TypewriterSoundsApi {
+    onDidPlay: vscode.Event<PlayEvent>;
 }
 
 // This method is called when your extension is deactivated

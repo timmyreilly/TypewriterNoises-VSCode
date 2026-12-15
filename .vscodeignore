@@ -3,6 +3,7 @@
 out/**
 node_modules/**
 src/**
+!src/audio/*.wav
 .gitignore
 .yarnrc
 webpack.config.js

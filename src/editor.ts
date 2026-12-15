@@ -1,29 +1,49 @@
-import { Disposable, window } from "vscode";
-import * as vscode from 'vscode';
-import {AudioPlay} from './extension';
+import { Disposable, TextEditor, TextEditorSelectionChangeEvent, window } from "vscode";
+import { AudioPlay } from './extension';
 
-
-export default class EditorObserver {
+export default class EditorObserver implements Disposable {
     private _disposable: Disposable;
     private _audioPlayer: AudioPlay;
-    private _lastText : any;
-    private _lastLine: number;
+    private _lastDocumentKey: string | undefined;
+    private _lastLine = 0;
 
     constructor(audioplayer: AudioPlay) {
         this._audioPlayer = audioplayer;
-        this._lastLine = 0; 
-        // subscribe to selection change and editor activation events...
-        let subscriptions: Disposable[] = [];
-        window.onDidChangeTextEditorSelection(this._onEvent, this, subscriptions);
-        window.onDidChangeActiveTextEditor(this._onEvent, this, subscriptions);
-        
-        this._disposable = Disposable.from(...subscriptions);
+        this._resetBaseline(window.activeTextEditor);
+
+        this._disposable = Disposable.from(
+            window.onDidChangeTextEditorSelection(this._onSelectionChange, this),
+            window.onDidChangeActiveTextEditor(this._resetBaseline, this),
+        );
     }
 
-    private _onEvent(e: any) {
-        if (!this._hasTextChanged(e)) return; 
-        let lineChanged = this._hasEnteredReturn(e);
-        
+    public dispose() {
+        this._disposable.dispose();
+    }
+
+    // Switching editors changes what's on screen but isn't typing, so make no noise.
+    private _resetBaseline(editor: TextEditor | undefined) {
+        this._lastDocumentKey = editor && this._documentKey(editor);
+        this._lastLine = editor ? editor.selection.end.line : 0;
+    }
+
+    private _onSelectionChange(e: TextEditorSelectionChangeEvent) {
+        if (e.textEditor !== window.activeTextEditor) {
+            return;
+        }
+
+        // The document version only changes on edits, so cursor movement stays silent.
+        const key = this._documentKey(e.textEditor);
+        const hasTextChanged = key !== this._lastDocumentKey;
+        this._lastDocumentKey = key;
+
+        const line = e.selections[0].end.line;
+        const lineChanged = line !== this._lastLine;
+        this._lastLine = line;
+
+        if (!hasTextChanged) {
+            return;
+        }
         if (lineChanged) {
             this._audioPlayer.playCarriageReturn();
         } else {
@@ -31,22 +51,7 @@ export default class EditorObserver {
         }
     }
 
-    private _hasTextChanged(e: vscode.TextEditorSelectionChangeEvent) {
-        let currentText = e.textEditor.document.getText();
-        let hasChangd = (currentText !== this._lastText);
-        this._lastText = currentText;
-        
-        return hasChangd;
+    private _documentKey(editor: TextEditor) {
+        return `${editor.document.uri.toString()}@${editor.document.version}`;
     }
-
-    private _hasEnteredReturn(e: vscode.TextEditorSelectionChangeEvent): boolean {
-        // selection[0] is the start, and selection[1] is the end
-        // Taken from the event, which contains the current texteditor and its selections
-		let lastPosition : vscode.Selection = e.textEditor.selections[0];
-        let lineChanged = (lastPosition.end.line !== this._lastLine);
-            
-        this._lastLine = lastPosition.end.line;
-        return lineChanged;
-    }
-
 }
