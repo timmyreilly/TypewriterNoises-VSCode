@@ -2,15 +2,11 @@
 // Import the module and reference it with the alias vscode in your code below
 import path = require('path');
 import * as vscode from 'vscode';
-import cp = require('child_process');
 import EditorObserver from './editor';
 
-const sound = require("sound-play")
 const ourSound = require("./sound");
-var player = require('play-sound')({});
-var pplay = require('play').Play;
 
-let audioPlayer: AudioPlay, controller: any;
+let audioPlayer: AudioPlay, controller: EditorObserver;
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
@@ -45,7 +41,6 @@ export interface PlayEvent {
 }
 
 export class AudioPlay {
-    private _playExePath: string = path.join(__dirname, '..', 'src', 'audio', 'play.exe');
     private _keypressPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-key-1.wav');
     private _carriageReturnPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-return-1.wav');
     private _emitter = new vscode.EventEmitter<PlayEvent>();

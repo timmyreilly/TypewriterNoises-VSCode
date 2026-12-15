@@ -26,7 +26,7 @@ module.exports = {
          * Mac: afplay's volume is from 0 to 255, default is 1. However, volume > 2 usually result in distortion.
          * Therefore, it is better to limit the volume on Mac, and set a common scale of 0 to 1 for simplicity
          */
-        const volumeAdjustedByOS = process.platform === 'darwin' ? Math.min(2, volume * 2) : volume
+        const volumeAdjustedByOS = process.platform === 'darwin' ? Math.min(2, volume * 2) : volume;
 
         let playCommand = "";
         switch (process.platform) {
