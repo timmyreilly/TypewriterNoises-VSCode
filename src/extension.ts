@@ -3,8 +3,7 @@
 import path = require('path');
 import * as vscode from 'vscode';
 import EditorObserver from './editor';
-
-const ourSound = require("./sound");
+import * as ourSound from './sound';
 
 let audioPlayer: AudioPlay, controller: EditorObserver;
 // This method is called when your extension is activated
@@ -28,6 +27,8 @@ export function activate(context: vscode.ExtensionContext) {
 
     context.subscriptions.push(controller);
     context.subscriptions.push(disposable);
+    context.subscriptions.push({ dispose: () => ourSound.dispose() });
+    audioPlayer.preload();
 
     const api: TypewriterSoundsApi = { onDidPlay: audioPlayer.onDidPlay };
     return api;
@@ -36,7 +37,7 @@ export function activate(context: vscode.ExtensionContext) {
 export interface PlayEvent {
     kind: 'keystroke' | 'return';
     file: string;
-    // Settles when the OS audio player process finishes; rejects if it fails.
+    // Settles when the OS audio player has played the sound (on Windows: started it); rejects if it fails.
     completed: Promise<void>;
 }
 
@@ -47,7 +48,10 @@ export class AudioPlay {
 
     public readonly onDidPlay = this._emitter.event;
 
-    constructor() {
+    // Warms up the audio host so the first keystroke isn't slower than the rest.
+    public preload() {
+        ourSound.preload([this._keypressPath, this._carriageReturnPath])
+            .catch(err => console.error('typewriter-sounds: failed to preload sounds', err));
     }
 
     public playKeystroke() {

@@ -141,6 +141,22 @@ suite('Typewriter sounds', function () {
 		assert.strictEqual(events[0].kind, 'keystroke');
 	});
 
+	test('sounds start promptly while typing quickly (Windows)', async function () {
+		if (process.platform !== 'win32') {
+			return this.skip();
+		}
+		// Spawning a player per key took over a second to start; a warm player takes milliseconds.
+		for (let i = 0; i < 10; i++) {
+			const before = events.length;
+			const started = Date.now();
+			await vscode.commands.executeCommand('type', { text: 'k' });
+			await waitFor(() => events.length > before, 2000, 'keystroke sound');
+			await events[before].completed;
+			assert.ok(Date.now() - started < 500, `key ${i} took ${Date.now() - started}ms to start its sound`);
+			await delay(30);
+		}
+	});
+
 	test('typing is audible on the default playback device (Windows)', async function () {
 		if (process.platform !== 'win32') {
 			return this.skip();

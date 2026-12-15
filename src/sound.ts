@@ -1,53 +1,171 @@
-const { exec } = require('child_process');
-const execPromise = require('util').promisify(exec);
+import { ChildProcessWithoutNullStreams, exec, spawn } from 'child_process';
+import { promisify } from 'util';
 
-/* MAC PLAY COMMAND */
-const macPlayCommand = (path: any, volume: number) => `afplay \"${path}\" -v ${volume}`;
+const execPromise = promisify(exec);
 
-/* WINDOW PLAY COMMANDS */
-const addPresentationCore = `Add-Type -AssemblyName presentationCore;`;
-const createMediaPlayer = `$player = New-Object system.windows.media.mediaplayer;`;
-const loadAudioFile = (path: any) => `$player.open('${path}');`;
-const playAudio = `$player.Play();`;
-const stopAudio = `Start-Sleep 1; Start-Sleep -s $player.NaturalDuration.TimeSpan.TotalSeconds;Exit;`;
+const macPlayCommand = (path: string, volume: number) => `afplay "${path}" -v ${volume}`;
+const linuxPlayCommand = (path: string, volume: number) => `paplay --volume ${volume} "${path}"`;
 
-/* LINUX PLAY COMMANDS */
-const linuxPlayCommand = (path: any, volume: number) => `paplay --volume ${volume} ${path}`;
+/*
+ * Windows: starting a PowerShell and loading WPF per keystroke costs ~1s before any sound,
+ * so one long-lived PowerShell keeps pre-opened MediaPlayers and plays on request.
+ * Protocol (tab separated lines): "play|load <id> <volume> <path>" in, "ok <id>" / "err <id> <message>" out.
+ */
+const POOL_SIZE = 8; // lets fast typing overlap sounds instead of cutting each other off
 
-const windowPlayCommand = (path: any, volume: number) =>
-    `powershell -NoProfile -c ${addPresentationCore} ${createMediaPlayer} ${loadAudioFile(
-        path,
-    )} $player.Volume = ${volume}; ${playAudio} ${stopAudio}`;
+const windowsHostScript = `
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName presentationCore
+$tab = [char]9
+$pools = @{}
+$cursor = @{}
+function Get-Player($path, $volume) {
+  $key = "$path|$volume"
+  if (-not $pools.ContainsKey($key)) {
+    if (-not (Test-Path -LiteralPath $path)) { throw "file not found: $path" }
+    $list = @()
+    for ($i = 0; $i -lt ${POOL_SIZE}; $i++) {
+      $p = New-Object System.Windows.Media.MediaPlayer
+      $p.Open([Uri]$path)
+      $p.Volume = $volume
+      $list += $p
+    }
+    $pools[$key] = $list
+    $cursor[$key] = 0
+  }
+  $i = $cursor[$key]
+  $cursor[$key] = ($i + 1) % ${POOL_SIZE}
+  return $pools[$key][$i]
+}
+[Console]::Out.WriteLine('ready')
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  $f = $line.Split($tab)
+  try {
+    $player = Get-Player $f[3] ([double]$f[2])
+    if ($f[0] -eq 'play') {
+      $player.Position = [TimeSpan]::Zero
+      $player.Play()
+    }
+    [Console]::Out.WriteLine('ok' + $tab + $f[1])
+  } catch {
+    $msg = ($_.Exception.Message -replace '[\\r\\n]+', ' ')
+    [Console]::Out.WriteLine('err' + $tab + $f[1] + $tab + $msg)
+  }
+}
+`;
 
-module.exports = {
-    play: async (path: any, volume = 0.5) => {
-        /**
-         * Window: mediaplayer's volume is from 0 to 1, default is 0.5
-         * Mac: afplay's volume is from 0 to 255, default is 1. However, volume > 2 usually result in distortion.
-         * Therefore, it is better to limit the volume on Mac, and set a common scale of 0 to 1 for simplicity
-         */
-        const volumeAdjustedByOS = process.platform === 'darwin' ? Math.min(2, volume * 2) : volume;
+interface Pending {
+    resolve: () => void;
+    reject: (err: Error) => void;
+}
 
-        let playCommand = "";
-        switch (process.platform) {
-            case 'darwin':
-                playCommand = macPlayCommand(path, Math.min(2, volume * 2));
-                break;
-            case 'win32':
-                playCommand = windowPlayCommand(path, volume);
-                break;
-            case 'linux':
-                playCommand = linuxPlayCommand(path, (volume * 65536)); // paplay's volume is from 0 to 65536
-                break;
-            default:
-                throw new Error('Unsupported OS found: ' + process.platform);
+class WindowsPlayer {
+    private _child: ChildProcessWithoutNullStreams | undefined;
+    private _pending = new Map<number, Pending>();
+    private _nextId = 1;
+    private _buffer = '';
+    private _stderr = '';
+
+    public send(command: 'play' | 'load', path: string, volume: number): Promise<void> {
+        return new Promise<void>((resolve, reject) => {
+            const id = this._nextId++;
+            this._pending.set(id, { resolve, reject });
+            this._ensureHost().stdin.write([command, id, volume, path].join('\t') + '\n');
+        });
+    }
+
+    public dispose() {
+        const child = this._child;
+        this._child = undefined;
+        this._failAll(new Error('typewriter-sounds: player disposed'));
+        child?.kill();
+    }
+
+    private _ensureHost(): ChildProcessWithoutNullStreams {
+        if (this._child) {
+            return this._child;
         }
-        // const playCommand =
-        //   process.platform === 'darwin' ? macPlayCommand(path, volumeAdjustedByOS) : windowPlayCommand(path, volumeAdjustedByOS)
-        try {
-            await execPromise(playCommand, { windowsHide: true });
-        } catch (err) {
-            throw err;
+        const encoded = Buffer.from(windowsHostScript, 'utf16le').toString('base64');
+        const child = spawn('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { windowsHide: true });
+        this._child = child;
+        this._buffer = '';
+        this._stderr = '';
+
+        child.stdout.setEncoding('utf8');
+        child.stdout.on('data', chunk => this._onData(chunk));
+        child.stderr.on('data', chunk => this._stderr += chunk);
+        child.stdin.on('error', () => undefined); // surfaced through exit handling below
+        child.on('error', err => this._onGone(child, err));
+        child.on('exit', code => this._onGone(child, new Error(`audio host exited (${code}): ${this._stderr.trim()}`)));
+        return child;
+    }
+
+    private _onData(chunk: string) {
+        this._buffer += chunk;
+        let newline: number;
+        while ((newline = this._buffer.indexOf('\n')) >= 0) {
+            const line = this._buffer.slice(0, newline).trim();
+            this._buffer = this._buffer.slice(newline + 1);
+            const [status, idText, message] = line.split('\t');
+            const pending = this._pending.get(Number(idText));
+            if (!pending) {
+                continue; // the 'ready' line
+            }
+            this._pending.delete(Number(idText));
+            status === 'ok' ? pending.resolve() : pending.reject(new Error(message));
         }
-    },
-};
+    }
+
+    private _onGone(child: ChildProcessWithoutNullStreams, err: Error) {
+        if (this._child !== child) {
+            return;
+        }
+        this._child = undefined; // the next play starts a fresh host
+        this._failAll(err);
+    }
+
+    private _failAll(err: Error) {
+        const pending = [...this._pending.values()];
+        this._pending.clear();
+        pending.forEach(p => p.reject(err));
+    }
+}
+
+let windowsPlayer: WindowsPlayer | undefined;
+
+function windows(): WindowsPlayer {
+    return windowsPlayer = windowsPlayer || new WindowsPlayer();
+}
+
+/**
+ * Plays a sound file. On Windows the promise settles once playback has started;
+ * elsewhere it settles when the player process exits.
+ * Volume is 0 to 1 (afplay uses 0 to 2, paplay 0 to 65536, so it is scaled below).
+ */
+export async function play(path: string, volume = 0.5): Promise<void> {
+    switch (process.platform) {
+        case 'win32':
+            return windows().send('play', path, volume);
+        case 'darwin':
+            await execPromise(macPlayCommand(path, Math.min(2, volume * 2)), { windowsHide: true });
+            return;
+        case 'linux':
+            await execPromise(linuxPlayCommand(path, volume * 65536), { windowsHide: true });
+            return;
+        default:
+            throw new Error('Unsupported OS found: ' + process.platform);
+    }
+}
+
+/** Starts the Windows audio host and decodes the sounds ahead of the first keystroke. */
+export async function preload(paths: string[], volume = 0.5): Promise<void> {
+    if (process.platform !== 'win32') {
+        return;
+    }
+    await Promise.all(paths.map(p => windows().send('load', p, volume)));
+}
+
+export function dispose() {
+    windowsPlayer?.dispose();
+    windowsPlayer = undefined;
+}
