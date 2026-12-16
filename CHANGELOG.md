@@ -4,6 +4,11 @@ All notable changes to the "typewriter-sounds" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.3.1]
+
+- Documentation: corrected how to turn sounds off quickly. Run **Typewriter Sounds: Turn Sounds On or Off** or set `typewriterSounds.enabled` to `false`; the status bar item opens the sound chooser.
+- No code changes.
+
 ## [0.3.0]
 
 - Choose your sound: Classic, the new lighter Portable typewriter, or the new Typewriter from the Future. Pick from the status bar or **Typewriter Sounds: Choose Sound**; each sound plays as you browse the list.
