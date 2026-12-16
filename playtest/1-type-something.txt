@@ -1,0 +1,33 @@
+DEV MODE PLAYTEST - type in this file. Every key has its own sound.
+
+Things to try (take notes on what feels good or wrong):
+
+1. Play the keyboard like a piano. The home row (a s d f g h j k l) is the middle octave,
+   the top row (q w e r t y u i o p) is higher and glassy, the bottom row (z x c v b n m) is low.
+   Try:  asdfghjkl   then   qwertyuiop   then   zxcvbnm
+
+2. Type a sentence at normal speed. Does it sound musical, or like noise? Is any key annoying?
+   The quick brown fox jumps over the lazy dog, 1234567890.
+
+3. The special keys: space, enter, tab, backspace, delete and the four arrow keys each have a
+   sound. Press them all a few times.
+
+4. Punctuation has drum-like sounds.  , . ; / [ ] ' - = \ `
+
+5. Hold a key down. Does the repeat feel right, or too busy?
+
+6. Paste something large (Ctrl+V). It should be silent, not a burst of noise.
+
+7. Shift, Ctrl, Alt, Caps Lock and Esc are silent on purpose. VS Code does not tell extensions
+   about them, so they cannot have a sound.
+
+When you are done with this file, open 2-change-the-sounds.txt.
+
+The sounds are made one key stroke at a time. 
+asdfokjokjokj
+Each keystroke has a different sound so you can play the drums. 
+
+lllllljjljhhhfhjdslljsljsljsljsljskjkj
+okjyjm20383838380990ij;lknmfdasdfjkl;lkjfdsa```    cc   vvvbbvnm,.,mvbxnzbcnbzzasdfffghhjkll;;lkjhgfdsacxzvfjalkoiabcdefghijklmnopqrstuv]]\]\[[][=-=-=-
+
+----=-----=---a=-=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a=-a]]

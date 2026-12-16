@@ -4,7 +4,10 @@ out/**
 node_modules/**
 src/**
 tools/**
+scripts/**
+playtest/**
 !src/audio/**/*.wav
+!src/audio/**/manifest.json
 .gitignore
 .yarnrc
 webpack.config.js

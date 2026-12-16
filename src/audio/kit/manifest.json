@@ -1,0 +1,306 @@
+{
+  "bass-c3": {
+    "file": "bass-c3.wav",
+    "label": "bC3"
+  },
+  "bass-d3": {
+    "file": "bass-d3.wav",
+    "label": "bD3"
+  },
+  "bass-e3": {
+    "file": "bass-e3.wav",
+    "label": "bE3"
+  },
+  "bass-f3": {
+    "file": "bass-f3.wav",
+    "label": "bF3"
+  },
+  "bass-g3": {
+    "file": "bass-g3.wav",
+    "label": "bG3"
+  },
+  "bass-a3": {
+    "file": "bass-a3.wav",
+    "label": "bA3"
+  },
+  "bass-b3": {
+    "file": "bass-b3.wav",
+    "label": "bB3"
+  },
+  "bass-c4": {
+    "file": "bass-c4.wav",
+    "label": "bC4"
+  },
+  "bass-d4": {
+    "file": "bass-d4.wav",
+    "label": "bD4"
+  },
+  "bass-e4": {
+    "file": "bass-e4.wav",
+    "label": "bE4"
+  },
+  "bass-f4": {
+    "file": "bass-f4.wav",
+    "label": "bF4"
+  },
+  "bass-g4": {
+    "file": "bass-g4.wav",
+    "label": "bG4"
+  },
+  "bass-a4": {
+    "file": "bass-a4.wav",
+    "label": "bA4"
+  },
+  "bass-b4": {
+    "file": "bass-b4.wav",
+    "label": "bB4"
+  },
+  "keys-c4": {
+    "file": "keys-c4.wav",
+    "label": "kC4"
+  },
+  "keys-d4": {
+    "file": "keys-d4.wav",
+    "label": "kD4"
+  },
+  "keys-e4": {
+    "file": "keys-e4.wav",
+    "label": "kE4"
+  },
+  "keys-f4": {
+    "file": "keys-f4.wav",
+    "label": "kF4"
+  },
+  "keys-g4": {
+    "file": "keys-g4.wav",
+    "label": "kG4"
+  },
+  "keys-a4": {
+    "file": "keys-a4.wav",
+    "label": "kA4"
+  },
+  "keys-b4": {
+    "file": "keys-b4.wav",
+    "label": "kB4"
+  },
+  "keys-c5": {
+    "file": "keys-c5.wav",
+    "label": "kC5"
+  },
+  "keys-d5": {
+    "file": "keys-d5.wav",
+    "label": "kD5"
+  },
+  "keys-e5": {
+    "file": "keys-e5.wav",
+    "label": "kE5"
+  },
+  "keys-f5": {
+    "file": "keys-f5.wav",
+    "label": "kF5"
+  },
+  "keys-g5": {
+    "file": "keys-g5.wav",
+    "label": "kG5"
+  },
+  "keys-a5": {
+    "file": "keys-a5.wav",
+    "label": "kA5"
+  },
+  "keys-b5": {
+    "file": "keys-b5.wav",
+    "label": "kB5"
+  },
+  "glass-c5": {
+    "file": "glass-c5.wav",
+    "label": "gC5"
+  },
+  "glass-d5": {
+    "file": "glass-d5.wav",
+    "label": "gD5"
+  },
+  "glass-e5": {
+    "file": "glass-e5.wav",
+    "label": "gE5"
+  },
+  "glass-f5": {
+    "file": "glass-f5.wav",
+    "label": "gF5"
+  },
+  "glass-g5": {
+    "file": "glass-g5.wav",
+    "label": "gG5"
+  },
+  "glass-a5": {
+    "file": "glass-a5.wav",
+    "label": "gA5"
+  },
+  "glass-b5": {
+    "file": "glass-b5.wav",
+    "label": "gB5"
+  },
+  "glass-c6": {
+    "file": "glass-c6.wav",
+    "label": "gC6"
+  },
+  "glass-d6": {
+    "file": "glass-d6.wav",
+    "label": "gD6"
+  },
+  "glass-e6": {
+    "file": "glass-e6.wav",
+    "label": "gE6"
+  },
+  "glass-f6": {
+    "file": "glass-f6.wav",
+    "label": "gF6"
+  },
+  "glass-g6": {
+    "file": "glass-g6.wav",
+    "label": "gG6"
+  },
+  "glass-a6": {
+    "file": "glass-a6.wav",
+    "label": "gA6"
+  },
+  "glass-b6": {
+    "file": "glass-b6.wav",
+    "label": "gB6"
+  },
+  "marimba-c4": {
+    "file": "marimba-c4.wav",
+    "label": "mC4"
+  },
+  "marimba-d4": {
+    "file": "marimba-d4.wav",
+    "label": "mD4"
+  },
+  "marimba-e4": {
+    "file": "marimba-e4.wav",
+    "label": "mE4"
+  },
+  "marimba-f4": {
+    "file": "marimba-f4.wav",
+    "label": "mF4"
+  },
+  "marimba-g4": {
+    "file": "marimba-g4.wav",
+    "label": "mG4"
+  },
+  "marimba-a4": {
+    "file": "marimba-a4.wav",
+    "label": "mA4"
+  },
+  "marimba-b4": {
+    "file": "marimba-b4.wav",
+    "label": "mB4"
+  },
+  "marimba-c5": {
+    "file": "marimba-c5.wav",
+    "label": "mC5"
+  },
+  "marimba-d5": {
+    "file": "marimba-d5.wav",
+    "label": "mD5"
+  },
+  "marimba-e5": {
+    "file": "marimba-e5.wav",
+    "label": "mE5"
+  },
+  "marimba-f5": {
+    "file": "marimba-f5.wav",
+    "label": "mF5"
+  },
+  "marimba-g5": {
+    "file": "marimba-g5.wav",
+    "label": "mG5"
+  },
+  "marimba-a5": {
+    "file": "marimba-a5.wav",
+    "label": "mA5"
+  },
+  "marimba-b5": {
+    "file": "marimba-b5.wav",
+    "label": "mB5"
+  },
+  "tick": {
+    "file": "tick.wav",
+    "label": "tik"
+  },
+  "tock": {
+    "file": "tock.wav",
+    "label": "tok"
+  },
+  "knock": {
+    "file": "knock.wav",
+    "label": "knk"
+  },
+  "rim": {
+    "file": "rim.wav",
+    "label": "rim"
+  },
+  "snap": {
+    "file": "snap.wav",
+    "label": "snp"
+  },
+  "pop": {
+    "file": "pop.wav",
+    "label": "pop"
+  },
+  "clack": {
+    "file": "clack.wav",
+    "label": "clk"
+  },
+  "tap": {
+    "file": "tap.wav",
+    "label": "tap"
+  },
+  "clink": {
+    "file": "clink.wav",
+    "label": "lnk"
+  },
+  "thock": {
+    "file": "thock.wav",
+    "label": "thk"
+  },
+  "ping": {
+    "file": "ping.wav",
+    "label": "png"
+  },
+  "thud": {
+    "file": "thud.wav",
+    "label": "thd"
+  },
+  "rewind": {
+    "file": "rewind.wav",
+    "label": "rwd"
+  },
+  "rewind-up": {
+    "file": "rewind-up.wav",
+    "label": "fwd"
+  },
+  "woodblock": {
+    "file": "woodblock.wav",
+    "label": "wod"
+  },
+  "tick-up": {
+    "file": "tick-up.wav",
+    "label": "tu"
+  },
+  "tick-down": {
+    "file": "tick-down.wav",
+    "label": "td"
+  },
+  "tick-left": {
+    "file": "tick-left.wav",
+    "label": "tl"
+  },
+  "tick-right": {
+    "file": "tick-right.wav",
+    "label": "tr"
+  },
+  "bell": {
+    "file": "bell.wav",
+    "label": "bel"
+  }
+}
