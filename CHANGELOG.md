@@ -4,6 +4,15 @@ All notable changes to the "typewriter-sounds" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.3.0]
+
+- Choose your sound: Classic, the new lighter Portable typewriter, or the new Typewriter from the Future. Pick from the status bar or **Typewriter Sounds: Choose Sound**; each sound plays as you browse the list.
+- Use your own sound files for keystrokes and the carriage return.
+- New settings for turning sounds on or off, volume, and the status bar item, plus a toggle command.
+- Themes with several key sounds alternate between them, never repeating the same one twice in a row.
+- macOS and Linux: sound files are passed to the player without a shell, so unusual file names are safe.
+- Removed the leftover "Hello World" command.
+
 ## [0.2.0]
 
 - Windows: keystroke sounds now start in under 100 ms (previously about 1 second) by keeping a preloaded audio player running.

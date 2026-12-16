@@ -6,7 +6,8 @@ export function run(): Promise<void> {
 	// Create the mocha test
 	const mocha = new Mocha({
 		ui: 'tdd',
-		color: true
+		color: true,
+		grep: process.env.TEST_GREP || undefined, // e.g. TEST_GREP="future theme" to run a subset
 	});
 
 	const testsRoot = path.resolve(__dirname, '..');
