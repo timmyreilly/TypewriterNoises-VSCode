@@ -9,6 +9,7 @@ import { downloadAndUnzipVSCode, resolveCliArgsFromVSCodeExecutablePath, runTest
 // `npm run test:installed`  -> package a VSIX, install it into a clean VS Code, test the installed copy
 // VSCODE_EXECUTABLE_PATH    -> use an existing VS Code instead of downloading one
 // VSIX_PATH                 -> (installed mode) use a prebuilt VSIX instead of running vsce
+// MARKETPLACE_ID            -> (installed mode) install this extension id from the Marketplace instead, e.g. timreilly.typewriter-sounds
 const installed = process.argv.includes('--installed');
 const repoRoot = path.resolve(__dirname, '../../');
 const extensionTestsPath = path.resolve(__dirname, './suite/index');
@@ -32,14 +33,17 @@ async function main() {
 
 		let extensionDevelopmentPath = repoRoot;
 		if (installed) {
-			let vsix = process.env.VSIX_PATH;
-			if (!vsix) {
-				vsix = path.join(sandbox, 'typewriter-sounds.vsix');
-				run('npx', ['--yes', '@vscode/vsce', 'package', '--no-dependencies', '--out', quote(vsix)]);
+			let toInstall = process.env.MARKETPLACE_ID;
+			if (!toInstall) {
+				toInstall = process.env.VSIX_PATH;
+			}
+			if (!toInstall) {
+				toInstall = path.join(sandbox, 'typewriter-sounds.vsix');
+				run('npx', ['--yes', '@vscode/vsce', 'package', '--no-dependencies', '--out', quote(toInstall)]);
 			}
 
 			const [cli, ...cliArgs] = resolveCliArgsFromVSCodeExecutablePath(vscodeExecutablePath);
-			run(quote(cli), [...cliArgs.map(quote), ...isolation.map(quote), '--install-extension', quote(vsix)]);
+			run(quote(cli), [...cliArgs.map(quote), ...isolation.map(quote), '--install-extension', quote(toInstall)]);
 
 			// Host-only stub: the real extension comes from the installed VSIX, not from source.
 			extensionDevelopmentPath = path.join(sandbox, 'harness');
