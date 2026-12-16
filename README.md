@@ -45,7 +45,7 @@ Run **Typewriter Sounds: Use My Own Sound Files** and pick a keystroke sound and
 
 Commands: **Choose Sound**, **Use My Own Sound Files** and **Turn Sounds On or Off**, all under *Typewriter Sounds* in the Command Palette.
 
-To stop the sound quickly, click the status bar item and choose another sound, or run **Typewriter Sounds: Turn Sounds On or Off**.
+To silence the sound quickly, run **Typewriter Sounds: Turn Sounds On or Off** from the Command Palette (the status bar shows "Typewriter off" while muted), or set `typewriterSounds.enabled` to `false`. The status bar item opens the sound chooser; it doesn't turn sounds off.
 
 [Link to Marketplace](https://marketplace.visualstudio.com/items/timreilly.typewriter-sounds)
 
