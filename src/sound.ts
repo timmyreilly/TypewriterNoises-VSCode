@@ -1,17 +1,16 @@
-import { ChildProcessWithoutNullStreams, exec, spawn } from 'child_process';
+import { ChildProcessWithoutNullStreams, execFile, spawn } from 'child_process';
 import { promisify } from 'util';
 
-const execPromise = promisify(exec);
-
-const macPlayCommand = (path: string, volume: number) => `afplay "${path}" -v ${volume}`;
-const linuxPlayCommand = (path: string, volume: number) => `paplay --volume ${volume} "${path}"`;
+// execFile (no shell) so a custom sound path can never be interpreted as a command.
+const execFilePromise = promisify(execFile);
 
 /*
  * Windows: starting a PowerShell and loading WPF per keystroke costs ~1s before any sound,
  * so one long-lived PowerShell keeps pre-opened MediaPlayers and plays on request.
- * Protocol (tab separated lines): "play|load <id> <volume> <path>" in, "ok <id>" / "err <id> <message>" out.
+ * Protocol (tab separated lines): "play|load|reset <id> <volume> <path>" in, "ok <id>" / "err <id> <message>" out.
+ * "reset" closes every pooled player (used when the theme or volume changes).
  */
-const POOL_SIZE = 8; // lets fast typing overlap sounds instead of cutting each other off
+const POOL_SIZE = 4; // lets fast typing overlap sounds instead of cutting each other off
 
 const windowsHostScript = `
 $ErrorActionPreference = 'Stop'
@@ -41,10 +40,16 @@ function Get-Player($path, $volume) {
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   $f = $line.Split($tab)
   try {
-    $player = Get-Player $f[3] ([double]$f[2])
-    if ($f[0] -eq 'play') {
-      $player.Position = [TimeSpan]::Zero
-      $player.Play()
+    if ($f[0] -eq 'reset') {
+      foreach ($list in $pools.Values) { foreach ($p in $list) { $p.Close() } }
+      $pools = @{}
+      $cursor = @{}
+    } else {
+      $player = Get-Player $f[3] ([double]$f[2])
+      if ($f[0] -eq 'play') {
+        $player.Position = [TimeSpan]::Zero
+        $player.Play()
+      }
     }
     [Console]::Out.WriteLine('ok' + $tab + $f[1])
   } catch {
@@ -66,7 +71,7 @@ class WindowsPlayer {
     private _buffer = '';
     private _stderr = '';
 
-    public send(command: 'play' | 'load', path: string, volume: number): Promise<void> {
+    public send(command: 'play' | 'load' | 'reset', path: string, volume: number): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             const id = this._nextId++;
             this._pending.set(id, { resolve, reject });
@@ -147,10 +152,10 @@ export async function play(path: string, volume = 0.5): Promise<void> {
         case 'win32':
             return windows().send('play', path, volume);
         case 'darwin':
-            await execPromise(macPlayCommand(path, Math.min(2, volume * 2)), { windowsHide: true });
+            await execFilePromise('afplay', [path, '-v', String(Math.min(2, volume * 2))], { windowsHide: true });
             return;
         case 'linux':
-            await execPromise(linuxPlayCommand(path, volume * 65536), { windowsHide: true });
+            await execFilePromise('paplay', ['--volume', String(Math.round(volume * 65536)), path], { windowsHide: true });
             return;
         default:
             throw new Error('Unsupported OS found: ' + process.platform);
@@ -163,6 +168,13 @@ export async function preload(paths: string[], volume = 0.5): Promise<void> {
         return;
     }
     await Promise.all(paths.map(p => windows().send('load', p, volume)));
+}
+
+/** Releases every pre-opened player, so switching themes doesn't keep the old sounds in memory. */
+export async function reset(): Promise<void> {
+    if (process.platform === 'win32' && windowsPlayer) {
+        await windowsPlayer.send('reset', '', 0);
+    }
 }
 
 export function dispose() {

@@ -2,7 +2,7 @@
   "name": "typewriter-sounds",
   "displayName": "typewriter-sounds",
   "description": "This extension makes keystroke and carriage return noises",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "timreilly",
   "engines": {
     "vscode": "^1.78.0"
@@ -31,10 +31,88 @@
   "contributes": {
     "commands": [
       {
-        "command": "typewriter-sounds.helloWorld",
-        "title": "Hello World"
+        "command": "typewriter-sounds.selectSound",
+        "title": "Choose Sound",
+        "category": "Typewriter Sounds"
+      },
+      {
+        "command": "typewriter-sounds.chooseCustomSounds",
+        "title": "Use My Own Sound Files",
+        "category": "Typewriter Sounds"
+      },
+      {
+        "command": "typewriter-sounds.toggle",
+        "title": "Turn Sounds On or Off",
+        "category": "Typewriter Sounds"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Typewriter Sounds",
+      "properties": {
+        "typewriterSounds.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Play typewriter sounds while you type."
+        },
+        "typewriterSounds.theme": {
+          "type": "string",
+          "default": "classic",
+          "scope": "application",
+          "enum": [
+            "classic",
+            "portable",
+            "future",
+            "custom"
+          ],
+          "enumItemLabels": [
+            "Classic",
+            "Portable",
+            "Typewriter from the Future",
+            "Custom"
+          ],
+          "enumDescriptions": [
+            "A recorded vintage typewriter.",
+            "A lighter, snappier portable typewriter.",
+            "Glassy, musical keys with a chiming carriage return.",
+            "Your own sound files (see the custom sound settings)."
+          ],
+          "description": "Which sound to play."
+        },
+        "typewriterSounds.volume": {
+          "type": "number",
+          "default": 0.5,
+          "minimum": 0,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Volume of the typewriter sounds, from 0 (silent) to 1 (full)."
+        },
+        "typewriterSounds.customKeystrokeSound": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Absolute path to your keystroke sound, used when `#typewriterSounds.theme#` is `custom`. A leading `~` means your home folder. WAV works everywhere; MP3 works on Windows and macOS but not on Linux."
+        },
+        "typewriterSounds.customReturnSound": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Absolute path to your carriage return (Enter) sound, used when `#typewriterSounds.theme#` is `custom`. Leave empty to use the classic carriage return."
+        },
+        "typewriterSounds.showStatusBarItem": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Show the current sound in the status bar. Click it to change the sound."
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
   },
   "scripts": {
     "vscode:prepublish": "npm run package",

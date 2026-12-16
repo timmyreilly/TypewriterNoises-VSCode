@@ -1,76 +1,150 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
-import path = require('path');
+import * as path from 'path';
 import * as vscode from 'vscode';
 import EditorObserver from './editor';
+import { AudioPlay, PlayEvent, SoundState } from './player';
 import * as ourSound from './sound';
+import { THEMES, ThemeId, themeLabel } from './themes';
 
-let audioPlayer: AudioPlay, controller: EditorObserver;
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+export type { PlayEvent, SoundState } from './player';
 
-    // Use the console to output diagnostic information (console.log) and errors (console.error)
-    // This line of code will only be executed once when your extension is activated
-    console.log('Congratulations, your extension "typewriter-sounds" is now active!');
-
-    audioPlayer = audioPlayer || new AudioPlay();
-    controller = controller || new EditorObserver(audioPlayer);
-    // The command has been defined in the package.json file
-    // Now provide the implementation of the command with registerCommand
-    // The commandId parameter must match the command field in package.json
-    let disposable = vscode.commands.registerCommand('typewriter-sounds.helloWorld', () => {
-        // The code you place here will be executed every time your command is executed
-        // Display a message box to the user
-        vscode.window.showInformationMessage('Hello World from typewriter-sounds!');
-    });
-
-    context.subscriptions.push(controller);
-    context.subscriptions.push(disposable);
-    context.subscriptions.push({ dispose: () => ourSound.dispose() });
-    audioPlayer.preload();
-
-    const api: TypewriterSoundsApi = { onDidPlay: audioPlayer.onDidPlay };
-    return api;
-}
-
-export interface PlayEvent {
-    kind: 'keystroke' | 'return';
-    file: string;
-    // Settles when the OS audio player has played the sound (on Windows: started it); rejects if it fails.
-    completed: Promise<void>;
-}
-
-export class AudioPlay {
-    private _keypressPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-key-1.wav');
-    private _carriageReturnPath: string = path.join(__dirname, '..', 'src', 'audio', 'typewriter-return-1.wav');
-    private _emitter = new vscode.EventEmitter<PlayEvent>();
-
-    public readonly onDidPlay = this._emitter.event;
-
-    // Warms up the audio host so the first keystroke isn't slower than the rest.
-    public preload() {
-        ourSound.preload([this._keypressPath, this._carriageReturnPath])
-            .catch(err => console.error('typewriter-sounds: failed to preload sounds', err));
-    }
-
-    public playKeystroke() {
-        this._play('keystroke', this._keypressPath);
-    }
-
-    public playCarriageReturn() {
-        this._play('return', this._carriageReturnPath);
-    }
-
-    private _play(kind: PlayEvent['kind'], file: string) {
-        const completed: Promise<void> = ourSound.play(file);
-        completed.catch(err => console.error(`typewriter-sounds: failed to play ${file}`, err));
-        this._emitter.fire({ kind, file, completed });
-    }
-}
+const SECTION = 'typewriterSounds';
+const AUDIO_EXTENSIONS = ['wav', 'mp3', 'm4a', 'ogg', 'flac', 'aiff', 'wma'];
 
 export interface TypewriterSoundsApi {
     onDidPlay: vscode.Event<PlayEvent>;
+    // The sounds currently in effect, after settings and fallbacks are applied.
+    getState(): SoundState;
+}
+
+const settings = () => vscode.workspace.getConfiguration(SECTION);
+const update = (key: string, value: unknown) => settings().update(key, value, vscode.ConfigurationTarget.Global);
+
+export function activate(context: vscode.ExtensionContext) {
+    const audioPlayer = new AudioPlay(path.join(context.extensionPath, 'src', 'audio'));
+    const controller = new EditorObserver(audioPlayer);
+
+    const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+    statusBar.command = 'typewriter-sounds.selectSound';
+    const renderStatusBar = (state: SoundState) => {
+        statusBar.text = state.enabled ? `$(unmute) ${themeLabel(state.theme)}` : '$(mute) Typewriter off';
+        statusBar.tooltip = state.enabled
+            ? `Typewriter Sounds: ${themeLabel(state.theme)} (click to change)`
+            : 'Typewriter Sounds is off (click to choose a sound)';
+        if (settings().get('showStatusBarItem', true)) {
+            statusBar.show();
+        } else {
+            statusBar.hide();
+        }
+    };
+
+    let warnedAbout = '';
+    const warnAboutCustomSounds = (state: SoundState) => {
+        const message = state.problems.join('; ');
+        const isNew = message !== '' && message !== warnedAbout;
+        warnedAbout = message;
+        if (isNew) {
+            vscode.window
+                .showWarningMessage(`Typewriter Sounds: ${message}. Playing the classic sound instead.`, 'Choose files')
+                .then(choice => choice && vscode.commands.executeCommand('typewriter-sounds.chooseCustomSounds'));
+        }
+    };
+
+    const chooseCustomSounds = async () => {
+        const keystroke = await pickAudioFile('Choose the keystroke sound');
+        if (!keystroke) {
+            return false;
+        }
+        const wantsReturn = await vscode.window.showInformationMessage(
+            'Choose a carriage return sound as well? (Optional: the classic one plays otherwise.)', 'Choose', 'Skip');
+        const ret = wantsReturn === 'Choose' ? await pickAudioFile('Choose the carriage return sound') : undefined;
+        await update('customKeystrokeSound', keystroke);
+        if (ret) {
+            await update('customReturnSound', ret);
+        }
+        await update('theme', 'custom');
+        await update('enabled', true);
+        audioPlayer.refresh();
+        return true;
+    };
+
+    const selectSound = async () => {
+        const current = audioPlayer.state;
+        const picker = vscode.window.createQuickPick<vscode.QuickPickItem & { id: ThemeId }>();
+        picker.title = 'Typewriter Sounds: choose a sound';
+        picker.placeholder = 'Move through the list to hear each sound';
+        picker.items = THEMES.map(t => ({
+            id: t.id,
+            label: t.label,
+            description: t.id === current.theme && current.enabled ? 'current' : undefined,
+            detail: t.description,
+        }));
+        picker.activeItems = picker.items.filter(i => i.id === current.theme);
+
+        picker.onDidChangeActive(items => items[0] && void audioPlayer.preview(items[0].id));
+        picker.onDidAccept(async () => {
+            const chosen = picker.selectedItems[0]?.id;
+            picker.hide();
+            if (!chosen) {
+                return;
+            }
+            if (chosen === 'custom' && !hasCustomSounds()) {
+                await chooseCustomSounds();
+                return;
+            }
+            await update('theme', chosen);
+            await update('enabled', true);
+            audioPlayer.refresh();
+        });
+        picker.onDidHide(() => {
+            audioPlayer.cancelPreview();
+            picker.dispose();
+            audioPlayer.refresh(true); // drops the players opened for previews
+        });
+        picker.show();
+    };
+
+    context.subscriptions.push(
+        controller,
+        statusBar,
+        vscode.commands.registerCommand('typewriter-sounds.selectSound', selectSound),
+        vscode.commands.registerCommand('typewriter-sounds.chooseCustomSounds', chooseCustomSounds),
+        vscode.commands.registerCommand('typewriter-sounds.toggle', async () => {
+            await update('enabled', !audioPlayer.state.enabled);
+            audioPlayer.refresh();
+        }),
+        vscode.workspace.onDidChangeConfiguration(e => {
+            if (e.affectsConfiguration(SECTION)) {
+                audioPlayer.refresh();
+                renderStatusBar(audioPlayer.state);
+            }
+        }),
+        audioPlayer.onDidChangeState(state => {
+            renderStatusBar(state);
+            warnAboutCustomSounds(state);
+        }),
+        { dispose: () => ourSound.dispose() },
+    );
+
+    renderStatusBar(audioPlayer.state);
+    warnAboutCustomSounds(audioPlayer.state);
+    audioPlayer.preload();
+
+    const api: TypewriterSoundsApi = { onDidPlay: audioPlayer.onDidPlay, getState: () => audioPlayer.state };
+    return api;
+}
+
+function hasCustomSounds() {
+    return ['customKeystrokeSound', 'customReturnSound'].some(key => settings().get<string>(key, '').trim() !== '');
+}
+
+async function pickAudioFile(title: string): Promise<string | undefined> {
+    const picked = await vscode.window.showOpenDialog({
+        title,
+        canSelectMany: false,
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        filters: { 'Audio files': AUDIO_EXTENSIONS },
+    });
+    return picked?.[0]?.fsPath;
 }
 
 // This method is called when your extension is deactivated

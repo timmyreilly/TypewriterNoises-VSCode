@@ -1,5 +1,5 @@
 import { Disposable, TextEditor, TextEditorSelectionChangeEvent, window } from "vscode";
-import { AudioPlay } from './extension';
+import { AudioPlay } from './player';
 
 export default class EditorObserver implements Disposable {
     private _disposable: Disposable;

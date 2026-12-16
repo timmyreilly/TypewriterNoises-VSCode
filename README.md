@@ -1,34 +1,63 @@
 # Typewriter Noises for Visual Studio Code 
 
-Start typing your readme for awesome typewriter sounds. 
+Start typing for awesome typewriter sounds: a keystroke clack for every key and a bell-and-slide carriage return for every new line.
 
-Support for Windows and Mac. 
+Works on Windows, macOS and Linux.
 
 ### here's the repo: https://github.com/timmyreilly/TypewriterNoises-VSCode
 
+## Sounds
 
-To install and use...
+Pick a sound from the **Typewriter Sounds** item in the status bar (bottom right), or run **Typewriter Sounds: Choose Sound** from the Command Palette. The list plays each sound as you move through it.
 
-* ctrl+shift+p in Visual Studio Code
-* 'Extensions: Install Extension'
-* 'Typewriter Sounds'
-* Restart VS Code
-* Begin Editing a markdown file!
-* Bask 
+| Sound | What it is |
+| --- | --- |
+| Classic | A recorded vintage typewriter. |
+| Portable | A lighter, snappier portable, with three key sounds that alternate. |
+| Typewriter from the Future | Glassy, musical keys (five notes of a pentatonic scale, so fast typing sounds like a tune) and a chiming carriage return. |
+| Custom | Your own sound files. |
 
-Before I integrate a toggle command the best way to make it stop is...
+### Use your own sound
 
-* ctrl+shift+p
-* 'Extensions: Show Installed Extensions'
-* Select the remove box 
+Run **Typewriter Sounds: Use My Own Sound Files** and pick a keystroke sound and, optionally, a carriage return sound. Or set them yourself:
+
+```json
+"typewriterSounds.theme": "custom",
+"typewriterSounds.customKeystrokeSound": "~/sounds/clack.wav",
+"typewriterSounds.customReturnSound": "~/sounds/ding.wav"
+```
+
+* Use absolute paths; a leading `~` means your home folder.
+* **WAV works everywhere.** MP3 works on Windows and macOS but not on Linux (which plays WAV, OGG and FLAC).
+* Keep sounds short: a keystroke starts on every key press.
+* If a file is missing, or only one of the two is set, the classic sound plays in its place.
+
+## Settings
+
+| Setting | Default | |
+| --- | --- | --- |
+| `typewriterSounds.enabled` | `true` | Turn all sounds on or off. |
+| `typewriterSounds.theme` | `classic` | `classic`, `portable`, `future` or `custom`. |
+| `typewriterSounds.volume` | `0.5` | 0 (silent) to 1 (full). |
+| `typewriterSounds.customKeystrokeSound` | | Path to your keystroke sound. |
+| `typewriterSounds.customReturnSound` | | Path to your carriage return sound. |
+| `typewriterSounds.showStatusBarItem` | `true` | Show the current sound in the status bar. |
+
+Commands: **Choose Sound**, **Use My Own Sound Files** and **Turn Sounds On or Off**, all under *Typewriter Sounds* in the Command Palette.
+
+To stop the sound quickly, click the status bar item and choose another sound, or run **Typewriter Sounds: Turn Sounds On or Off**.
 
 [Link to Marketplace](https://marketplace.visualstudio.com/items/timreilly.typewriter-sounds)
 
+### Development
+
+* The bundled sounds are in `src/audio/<theme>/` (`key-N.wav`, `return-N.wav`). `classic` is a recording; `portable` and `future` are synthesized by `python tools/generate_sounds.py` (needs `numpy`), so you can tweak and regenerate them. Register new variants in `src/themes.ts`.
+
 ### Testing
 
-* `npm test` launches VS Code, loads the extension from source, types into an editor and asserts the keystroke / carriage-return sounds fire and play. On Windows it also listens to the default playback device's peak meter to confirm sound is actually audible (skipped if something else is already playing).
+* `npm test` launches VS Code, loads the extension from source, types into an editor and asserts the keystroke / carriage-return sounds fire and play, for every theme and setting. On Windows it also listens to the default playback device's peak meter to confirm sound is actually audible (skipped if something else is already playing).
 * `npm run test:installed` packages a VSIX (`npx @vscode/vsce`), installs it into a clean VS Code and runs the same suite against the installed copy. Set `VSIX_PATH` to use a prebuilt VSIX.
-* Set `VSCODE_EXECUTABLE_PATH` to use an existing VS Code instead of downloading one.
+* Set `VSCODE_EXECUTABLE_PATH` to use an existing VS Code instead of downloading one, and `TEST_GREP` to run only matching tests.
 
 ### Wooo!
 [Icon Credit](http://www.fancyicons.com/free-icon/101/cms-mini-icon-set/free-publish-icon-png/)
