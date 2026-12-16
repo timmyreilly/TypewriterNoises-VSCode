@@ -1,6 +1,8 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import EditorObserver from './editor';
+import KeyMapEditor from './keymapEditor';
+import KeyObserver from './keyObserver';
 import { AudioPlay, PlayEvent, SoundState } from './player';
 import * as ourSound from './sound';
 import { THEMES, ThemeId, themeLabel } from './themes';
@@ -22,13 +24,16 @@ const update = (key: string, value: unknown) => settings().update(key, value, vs
 export function activate(context: vscode.ExtensionContext) {
     const audioPlayer = new AudioPlay(path.join(context.extensionPath, 'src', 'audio'));
     const controller = new EditorObserver(audioPlayer);
+    const keyMapEditor = new KeyMapEditor(context.globalStorageUri, audioPlayer);
+    const keyObserver = new KeyObserver(audioPlayer, document => keyMapEditor.isKeySoundsDocument(document));
 
     const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
     statusBar.command = 'typewriter-sounds.selectSound';
     const renderStatusBar = (state: SoundState) => {
-        statusBar.text = state.enabled ? `$(unmute) ${themeLabel(state.theme)}` : '$(mute) Typewriter off';
+        const label = state.devMode ? 'Dev mode' : themeLabel(state.theme);
+        statusBar.text = state.enabled ? `$(unmute) ${label}` : '$(mute) Typewriter off';
         statusBar.tooltip = state.enabled
-            ? `Typewriter Sounds: ${themeLabel(state.theme)} (click to change)`
+            ? `Typewriter Sounds: ${label} (click to change)`
             : 'Typewriter Sounds is off (click to choose a sound)';
         if (settings().get('showStatusBarItem', true)) {
             statusBar.show();
@@ -105,7 +110,23 @@ export function activate(context: vscode.ExtensionContext) {
 
     context.subscriptions.push(
         controller,
+        keyObserver,
+        keyMapEditor,
         statusBar,
+        vscode.commands.registerCommand('typewriter-sounds.toggleDevMode', async () => {
+            await update('devMode', !audioPlayer.state.devMode);
+            await update('enabled', true);
+            audioPlayer.refresh();
+        }),
+        vscode.commands.registerCommand('typewriter-sounds.editKeySounds', async () => {
+            if (!audioPlayer.state.devMode) {
+                await update('devMode', true);
+                await update('enabled', true);
+                audioPlayer.refresh();
+            }
+            await keyMapEditor.open();
+        }),
+        vscode.commands.registerCommand('typewriter-sounds.resetKeySounds', () => keyMapEditor.reset()),
         vscode.commands.registerCommand('typewriter-sounds.selectSound', selectSound),
         vscode.commands.registerCommand('typewriter-sounds.chooseCustomSounds', chooseCustomSounds),
         vscode.commands.registerCommand('typewriter-sounds.toggle', async () => {
@@ -127,7 +148,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     renderStatusBar(audioPlayer.state);
     warnAboutCustomSounds(audioPlayer.state);
-    audioPlayer.preload();
+    void keyMapEditor.load().then(() => audioPlayer.preload());
 
     const api: TypewriterSoundsApi = { onDidPlay: audioPlayer.onDidPlay, getState: () => audioPlayer.state };
     return api;

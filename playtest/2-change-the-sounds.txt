@@ -1,0 +1,23 @@
+DEV MODE PLAYTEST 2 - change the sounds.
+
+1. Press Ctrl+Shift+P and run:  Typewriter Sounds: Edit Key Sounds
+   You get a text document. At the top is a small map of the keyboard. Below the line that says
+   "edit below this line" is one line per key, like:   a         keys-c4
+
+2. Move the cursor up and down the lines with the arrow keys. Each line plays its sound as you land on it,
+   so you can tour the whole keyboard.
+
+3. Change the sound on a line. Put the cursor after the key name, delete the sound, type a new one.
+   Press Ctrl+Space to see every sound. Try:  a  bell    then    s  glass-c5    then    d  silent
+   The sound plays as it changes, and the map at the top is redrawn (look at the "a:" cell).
+
+4. Typing in that document is silent. Open this file again and type a, s and d to hear your changes.
+
+5. Make a mistake on purpose: write  a  nonsense  . The line is underlined, the map says how many lines
+   need attention, and the key keeps its preset sound until you fix it.
+
+6. Run  Typewriter Sounds: Reset Key Sounds to the Preset  to put everything back.
+
+7. Use your own file: write the full path of a .wav or .mp3, for example  a  C:\Windows\Media\chimes.wav
+
+Turn dev mode off with  Typewriter Sounds: Turn Dev Mode (a Sound for Every Key) On or Off.

@@ -44,6 +44,21 @@
         "command": "typewriter-sounds.toggle",
         "title": "Turn Sounds On or Off",
         "category": "Typewriter Sounds"
+      },
+      {
+        "command": "typewriter-sounds.toggleDevMode",
+        "title": "Turn Dev Mode (a Sound for Every Key) On or Off",
+        "category": "Typewriter Sounds"
+      },
+      {
+        "command": "typewriter-sounds.editKeySounds",
+        "title": "Edit Key Sounds",
+        "category": "Typewriter Sounds"
+      },
+      {
+        "command": "typewriter-sounds.resetKeySounds",
+        "title": "Reset Key Sounds to the Preset",
+        "category": "Typewriter Sounds"
       }
     ],
     "configuration": {
@@ -54,6 +69,12 @@
           "default": true,
           "scope": "application",
           "description": "Play typewriter sounds while you type."
+        },
+        "typewriterSounds.devMode": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Dev mode: every key plays its own sound instead of the theme's keystroke. Run 'Typewriter Sounds: Edit Key Sounds' to change them."
         },
         "typewriterSounds.theme": {
           "type": "string",
