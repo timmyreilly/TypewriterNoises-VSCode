@@ -173,6 +173,32 @@ suite('Dev mode', function () {
 			await Promise.all(events.map(e => e.completed.catch(() => undefined)));
 		});
 
+		test('the key sounds document lists the sounds on request and plays a line when the cursor lands on it', async () => {
+			await turnOn();
+			await vscode.commands.executeCommand('typewriter-sounds.editKeySounds');
+			const editor = vscode.window.activeTextEditor!;
+			const doc = editor.document;
+			const marker = headerEnd(doc.getText());
+			const lines = doc.getText().split('\n');
+			const line = lines.findIndex((l, i) => i > marker && /^w\s/.test(l));
+
+			for (const character of [lines[line].length, lines[line].indexOf('glass'), 10]) {
+				const list = await vscode.commands.executeCommand<vscode.CompletionList>(
+					'vscode.executeCompletionItemProvider', doc.uri, new vscode.Position(line, character));
+				const labels = list.items.map(i => typeof i.label === 'string' ? i.label : i.label.label);
+				const ours = list.items.filter(i => (i.detail ?? '').includes('·') || i.detail === 'no sound for this key').map(i => typeof i.label === 'string' ? i.label : i.label.label);
+				assert.ok(labels.includes('bell') && labels.includes('silent'), `completions at column ${character} (${doc.uri.scheme}, ${doc.languageId}, line ${line}, marker ${marker}): ${labels.length}, ours ${ours.length}: ${ours.slice(-6)} bell=${labels.includes('bell')} silent=${labels.includes('silent')}`);
+			}
+
+			previews.length = 0;
+			editor.selection = new vscode.Selection(line - 1, 0, line - 1, 0);
+			await delay(200);
+			previews.length = 0;
+			await vscode.commands.executeCommand('cursorDown');
+			await waitFor(() => previews.length > 0, 3000, 'the line to play');
+			assert.strictEqual(previews[0].key, 'w');
+		});
+
 		test('editing the key sounds document changes the sound, redraws the map, and stays quiet itself', async () => {
 			await turnOn();
 			await vscode.commands.executeCommand('typewriter-sounds.editKeySounds');

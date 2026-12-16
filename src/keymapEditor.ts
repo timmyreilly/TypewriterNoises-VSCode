@@ -25,7 +25,7 @@ export default class KeyMapEditor implements vscode.Disposable {
             this._diagnostics,
             vscode.workspace.onDidChangeTextDocument(e => this._onEdit(e)),
             vscode.window.onDidChangeTextEditorSelection(e => this._onSelection(e)),
-            vscode.languages.registerCompletionItemProvider({ scheme: 'file' }, {
+            vscode.languages.registerCompletionItemProvider({ pattern: '**/key-sounds.txt' }, {
                 provideCompletionItems: (document, position) => this._complete(document, position),
             }),
         );
