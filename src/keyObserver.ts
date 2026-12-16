@@ -6,6 +6,8 @@ import { classifyChange, KeyId, PreviousSelection } from './keys';
 import { AudioPlay } from './player';
 
 const EDIT_WINDOW_MS = 50;
+// An edit's own cursor move can arrive late on a slow machine, so it's recognised by where the caret lands.
+const OWN_MOVE_WINDOW_MS = 500;
 const SILENT_SCHEMES = new Set(['output', 'debug', 'vscode-terminal', 'comment']);
 
 /**
@@ -18,6 +20,7 @@ export default class KeyObserver implements Disposable {
     private _selection = new Map<string, PreviousSelection>(); // the selection before the latest edit, by document
     private _caret = new Map<string, { line: number; character: number }>();
     private _lastEdit = new Map<string, number>(); // when each document last changed, to tell an edit's own cursor move from an arrow key
+    private _expectedCaret = new Map<string, { low: number; high: number; at: number }>();
 
     constructor(
         private readonly _player: AudioPlay,
@@ -57,7 +60,16 @@ export default class KeyObserver implements Disposable {
 
     private _onEdit(e: TextDocumentChangeEvent) {
         if (e.contentChanges.length > 0) {
-            this._lastEdit.set(e.document.uri.toString(), Date.now());
+            const id = e.document.uri.toString();
+            this._lastEdit.set(id, Date.now());
+            // Where the caret lands because of this edit, so its own cursor move isn't mistaken for an arrow key.
+            const change = e.contentChanges.length === 1 ? e.contentChanges[0] : undefined;
+            if (change) {
+                const end = change.rangeOffset + change.text.length;
+                this._expectedCaret.set(id, { low: change.text ? change.rangeOffset + 1 : end, high: end, at: Date.now() });
+            } else {
+                this._expectedCaret.delete(id);
+            }
         }
         // Undo, redo and edits made by other extensions or commands aren't keys being pressed.
         if (e.contentChanges.length === 0 || e.reason !== undefined || !this._isTypingTarget(e.document)) {
@@ -72,7 +84,15 @@ export default class KeyObserver implements Disposable {
     private _onSelection(e: TextEditorSelectionChangeEvent) {
         const editor = e.textEditor;
         const id = editor.document.uri.toString();
-        const textChanged = Date.now() - (this._lastEdit.get(id) ?? 0) < EDIT_WINDOW_MS;
+        const now = Date.now();
+        const expected = this._expectedCaret.get(id);
+        const caret = editor.document.offsetAt(e.selections[0].active);
+        const ownMove = e.selections.length === 1 && expected !== undefined && now - expected.at < OWN_MOVE_WINDOW_MS
+            && caret >= expected.low && caret <= expected.high;
+        if (ownMove || expected) {
+            this._expectedCaret.delete(id);
+        }
+        const textChanged = ownMove || now - (this._lastEdit.get(id) ?? 0) < EDIT_WINDOW_MS;
         const before = this._caret.get(id);
         this._record(editor);
 
@@ -80,8 +100,7 @@ export default class KeyObserver implements Disposable {
             || editor !== window.activeTextEditor || !this._isTypingTarget(editor.document)) {
             return;
         }
-        const now = e.selections[0].active;
-        const key = arrowFor(before, now);
+        const key = arrowFor(before, e.selections[0].active);
         if (key) {
             this._player.playKey(key);
         }
